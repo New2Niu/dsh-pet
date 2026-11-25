@@ -95,17 +95,37 @@ export function queryString(params: Record<string, string | undefined>): string 
 /**
  * 账号金额收敛为两位小数字符串：平台回传保留服务端精度的原始串（如 `9.9902690000000000`），
  * 直接展示会与官方路由的 `¥8.79` 风格不一致；非法值仍抛错，不伪造 0。
+ *
+ * 与 DeepSeek 官网同口径「截断到分」，不用四舍五入：官网把 `18.245` 显示为 `18.24`，
+ * `toFixed(2)` 却会进到 `18.25`，凭空多出 1 分。
  */
 export function money(value: unknown, what: string): string {
   const raw = str(value, what);
   const n = Number(raw);
   if (!Number.isFinite(n)) throw new Error('dsh-pet: 账号余额金额非法 ' + what);
-  return n.toFixed(2);
+  return truncateToCents(n);
+}
+
+/**
+ * 截断到分：先固定 6 位小数再按字符串取前两位，规避 `18.245` 这类边界上二进制浮点的舍入偏差。
+ */
+function truncateToCents(n: number): string {
+  const fixed = n.toFixed(6);
+  const negative = fixed.startsWith('-');
+  const [integer, fraction = ''] = (negative ? fixed.slice(1) : fixed).split('.');
+  return (negative ? '-' : '') + integer + '.' + fraction.slice(0, 2).padEnd(2, '0');
 }
 
 /**
  * 两个金额串相加，按整数分计算后保留两位小数，避免二进制浮点误差在金额上显形。
  */
 export function sumMoney(a: string, b: string): string {
-  return ((Math.round(Number(a) * 100) + Math.round(Number(b) * 100)) / 100).toFixed(2);
+  return formatCents(Math.round(Number(a) * 100) + Math.round(Number(b) * 100));
+}
+
+/** 整数分 → 两位小数字符串。 */
+function formatCents(cents: number): string {
+  const negative = cents < 0;
+  const abs = Math.abs(cents);
+  return (negative ? '-' : '') + Math.floor(abs / 100) + '.' + String(abs % 100).padStart(2, '0');
 }

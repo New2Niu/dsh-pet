@@ -472,6 +472,37 @@ describe('deepseek-account —— DSH 账号路由（走账号服务，不是 HT
     assert.equal(r.data.wallets[0]?.granted, '0.00');
   });
 
+  test('半分精度串按官网口径截断到分，不四舍五入（18.245 → 18.24）', () => {
+    const r = parseAccountBalance(
+      {
+        status: 'ready',
+        value: [{ currency: 'CNY', balance: '18.2450000000000000' }],
+        bonusWallets: [],
+      },
+      'deepseek-account',
+    );
+    assert.ok(r.ok && r.shape === 'money');
+    assert.equal(r.data.wallets[0]?.total, '18.24');
+    assert.equal(r.data.wallets[0]?.toppedUp, '18.24');
+    assert.equal(r.data.wallets[0]?.granted, '0.00');
+  });
+
+  test('多条钱包各自截断后再累加（9.245 + 9.00 → 18.24）', () => {
+    const r = parseAccountBalance(
+      {
+        status: 'ready',
+        value: [
+          { currency: 'CNY', balance: '9.2450000000000000' },
+          { currency: 'CNY', balance: '9.00' },
+        ],
+        bonusWallets: [],
+      },
+      'deepseek-account',
+    );
+    assert.ok(r.ok && r.shape === 'money');
+    assert.equal(r.data.wallets[0]?.total, '18.24');
+  });
+
   test('赠送钱包币种不同 → 各归各的：CNY 没有赠金，USD 那条把赠金带上', () => {
     const r = parseAccountBalance(
       {
