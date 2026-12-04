@@ -13,6 +13,7 @@
   <img alt="platform" src="https://img.shields.io/badge/platform-DeepSeek%20Harness%20Web-8A2BE2">
   <img alt="assets" src="https://img.shields.io/badge/assets-dynamic%20animations-ff69b4">
   <a href="https://atomgit.com/PC2005-cloud/dsh-pet"><img alt="AtomGit" src="https://img.shields.io/badge/AtomGit-%E9%95%9C%E5%83%8F%E5%90%8C%E6%AD%A5-4B8BBE"></a>
+  <a href="https://pet.lxpavilion.top"><img alt="数据看板" src="https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E7%9C%8B%E6%9D%BF-pet.lxpavilion.top-4C8DF6"></a>
 </p>
 
 一只住在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 里的桌面宠物：待机呼吸、随机动作（打瞌睡、玩魔方、吃火锅……）、左右转向、屏幕漫游、点击 Q 弹、拖拽甩抛反弹、右键菜单点播——一百余个透明动画随时无缝衔接；还能跟随 DSH 会话事件切换工作状态动画、按档位播放余额动画 + 头顶气泡、碎碎念与对话聊天、窗口失焦时弹系统通知。可多开同屏，能脱离浏览器住上**桌面**（透明置顶小窗），也能自己添加**全新宠物种类**（pet pack）。
@@ -35,7 +36,7 @@ AI 生成动画的配方     源视频 → 透明动画的管线    运行在 DS
 - **图形化（桌面应用内）**：打开「插件管理」页，在安装框里填 `dsh-pet`，不用开终端。
 - **命令行**：`dsh plugin --profile <profile> add dsh-pet`，`<profile>` 按你在用的界面填——`dsh web` 填 `web`，桌面应用（Electron 版）填 `desktop`。
 
-**不想装 DSH？** Release 里提供 Windows x64 绿色包 `dsh-pet-win-x64.zip`，解压后双击 `dsh-pet.exe` 就能跑——那是独立模式，不依赖 DSH 环境。
+**不想装 DSH？** Release 里提供两个绿色包，解压即用、不依赖 DSH 环境：Windows x64 的 `dsh-pet-win-x64.zip`（双击 `dsh-pet.exe`），Linux x64 的 `dsh-pet-linux-x64.tar.gz`（`tar -xzf` 解开后双击目录里的 `dsh-pet.desktop`，或在终端跑 `./dsh-pet.sh`）。
 
 装完**重开 DSH**（`dsh web` 用户则重启 `dsh web`）才生效——运行中的进程持有内存里的旧插件。宠物默认落在界面右上角。
 
@@ -57,8 +58,9 @@ AI 生成动画的配方     源视频 → 透明动画的管线    运行在 DS
 - **工作状态联动**：跟随 DSH 会话状态切档位动画，并在头顶常驻一句话；一轮结束时顺带报这一轮花了多少钱，对话界面每条回复的动作行上方也会标出本轮金额（金额会存到本机，重开 DSH 后仍在）。
 - **待办事项**：一句话加可选到期时间，清单挂在宠物头顶；越临近到期提醒越密，由宠物说出来。
 - **睡觉**：右键「睡觉」让它睡下，点一下或右键「起来」叫醒；睡着时完全安静——随机动作、碎碎念、余额、待办与工作状态都不打扰，还会按周期说梦话；睡姿可用 `animations.sleep` 配多套（蹲着睡、趴着睡…）。
-- **系统通知**：任务完成或需要确认时弹系统通知，点一下回到对应会话。
+- **系统通知**：任务完成或需要确认时弹系统通知——标题是会话名（取不到就用事件名），正文写明发生了什么（完成只留回复第一句、太短就顺延，批准/提问分别以「需要批准：」「待回答：」开头）；点一下回到对应会话，DSH 窗口在后台或被别的窗口挡住时一并叫回前台（宿主自己是后台进程，直接调窗口 API 会被前台锁拒掉，所以改为重新拉起宿主自己、由单实例锁把窗口叫回来）。
 - **右键菜单**：换动画、开聊、回到原位、打开 DSH / 网站、重载配置。
+- **吃白饭（仅网页版）**：内置玩法「吃白饭」只在浏览器端可用，桌面模式与独立模式的右键菜单里没有这一项。
 - **其他**：点击音效、系统托盘与每只宠物的显示位置。
 
 各项能力的详细说明见 **[FEATURES.md](FEATURES.md)**；配置（大小 / 位置 / 多开 / 物理 / 模型 / 人设 / 宠物种类）见 **[CONFIG.md](CONFIG.md)**。

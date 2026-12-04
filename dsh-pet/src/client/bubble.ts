@@ -67,6 +67,12 @@ const bubbleCss = [
   '.dsh-pet-bubble .pet-bub-row{display:flex;justify-content:space-between;gap:calc(var(--f)*0.6593);flex-wrap:wrap}',
   // 档位行由多个片段拼成：只在片段之间换行，片段内部不拆字，避免竖排。
   '.dsh-pet-bubble .pet-bub-row>span{white-space:nowrap}',
+  // 档位行是连成一句的三段：space-between 只服务「标签 + 数值」两端对齐的行，
+  // 用在句子上会把换行后的首行顶成两段，中间空出一片。
+  '.dsh-pet-bubble .pet-bub-tier-line{justify-content:flex-start}',
+  // 档位句拼起来比宠物宽，宠物宽度装不下只能断行；只放宽这一种气泡到窗口可用
+  // 宽度（左右各半个宠物宽，窗口 = 2 × 宠物），其余气泡仍按宠物宽度收口。
+  '.dsh-pet-bubble.is-tier{max-width:min(calc(var(--f)*16),calc(var(--dsh-pet-size)*2 - var(--f)*0.6593*2))}',
   '.dsh-pet-bubble .pet-bub-sub{font-size:calc(var(--f)*0.7692);color:rgba(43,43,43,.6)}',
   '.dsh-pet-bubble .pet-bub-val{font-variant-numeric:tabular-nums;font-weight:650;color:#1f1f1f}',
   '.dsh-pet-bubble .pet-bub-err{color:#d94f3d;font-size:calc(var(--f)*0.7692)}',
@@ -145,11 +151,12 @@ function rowsToNodes(h: typeof jsx, rows: BalanceBubbleRow[]): ReactNode {
   if (rows.some((r) => r.role === 'tier')) {
     // 附注行（今日已用这类 note、错误说明与 sub）另起一行：档位那一行是单行 flex，
     // 把附注塞进去会连读成「余额 ¥8.79 今日已用 ¥1.50」一整串。
+    // 档位行连成一句：单独放宽宽度（pet-bub-tier-line / is-tier，见 bubbleCss）。
     const tail = rows.filter((r) => r.role === 'sub' || r.role === 'error' || r.role === 'note');
     return [
       h('div', {
         key: 'tier',
-        className: 'pet-bub-row',
+        className: 'pet-bub-row pet-bub-tier-line',
         children: rows
           .filter((r) => r.role === 'label' || r.role === 'tier')
           .map((r, i) => {
@@ -243,8 +250,8 @@ function rowsToNodes(h: typeof jsx, rows: BalanceBubbleRow[]): ReactNode {
       });
     }
     if (r.role === 'error') return h('div', { key: i, className: 'pet-bub-err', children: r.text });
-    if (r.role === 'sub') return h('div', { key: i, className: 'pet-bub-row pet-bub-sub', children: r.text });
-    return h('div', { key: i, className: 'pet-bub-row', children: r.text });
+    if (r.role === 'sub') return h('div', { key: i, className: 'pet-bub-sub', children: r.text });
+    return h('div', { key: i, children: r.text });
   });
 }
 
@@ -332,6 +339,7 @@ export function makeBalanceBubble(rt: {
       className:
         'dsh-pet-bubble' +
         wrap +
+        (rows.some((r) => r.role === 'tier') ? ' is-tier' : '') +
         (on ? ' is-on' : '') +
         (clickable ? ' is-clickable' : '') +
         (!isCustom && shown > 0 ? ' is-expanded' : '') +
@@ -480,7 +488,7 @@ export function makeEnvBubble(rt: { h: typeof jsx }): (props: { state: EnvState;
     const view = envBubbleView(state);
     const body: ReactNode[] = [h('div', { key: 'title', className: 'pet-bub-title', children: view.title })];
     if (view.emptyText !== undefined) {
-      body.push(h('div', { key: 'none', className: 'pet-bub-row', children: view.emptyText }));
+      body.push(h('div', { key: 'none', children: view.emptyText }));
     } else {
       body.push(
         h('div', {

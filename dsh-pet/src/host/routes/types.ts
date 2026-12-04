@@ -7,6 +7,7 @@
  * @module dsh-pet/src/host/routes/types
  */
 import type { ChatMemoryMessage } from '../chat.ts';
+import type { MemoryCatalog } from '../chat-memory-provider.ts';
 import type { ConfigPaths } from '../config.ts';
 import type { EnvironmentFacts } from '../environment.ts';
 import type { RouteResult } from '../http.ts';
@@ -14,6 +15,7 @@ import type { PetImageRef } from '../image-attachment.ts';
 import type { LockStore } from '../lock.ts';
 import type { FileLogger } from '../log-file.ts';
 import type { MenuRegistry } from '../menu.ts';
+import type { PageVisibilityStore } from '../page-visibility.ts';
 import type { PlaybackStore } from '../playback.ts';
 import type { PoseStore } from '../pose.ts';
 import type { SleepStore } from '../sleep.ts';
@@ -74,6 +76,8 @@ export interface PetRouteDeps {
   readonly menuRegistry: MenuRegistry;
   /** 轮询快照（前端 1s 轮询的唯一数据源）。 */
   readonly state: PollStateStore;
+  /** 页面可见性闸门：由 `POST /page-visible` 写入，周期拍读取；只作用于 `display=web`。 */
+  readonly pageVisibility: PageVisibilityStore;
   /** 待办清单（单个 JSON 文件，读改写串行）。 */
   readonly todos: TodoStore;
   /** 工作状态联动快照。 */
@@ -165,4 +169,6 @@ export interface PetRouteDeps {
   readonly voice: VoiceService;
   /** 语音识别服务（音频转文字；宿主没启用语音输入时由它自己回 unsupported）。 */
   readonly speech: HearService;
+  /** 长期记忆实现目录（配置项 `memoryProvider` 的取值来源）。 */
+  readonly memory: { list: () => MemoryCatalog };
 }

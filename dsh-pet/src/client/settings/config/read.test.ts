@@ -30,6 +30,30 @@ describe('readMainConfig —— 成品聚合 → 表单补丁', () => {
     assert.equal(merged.main.pets[0].position.marginX, 1, '不允许共享同一份 position 对象');
   });
 
+  test('PowerContext 连接段：两项都是字符串且地址非空才带出', () => {
+    const patchOf = (memory: unknown) => readMainConfig({ main: { pets: [], memory } }) ?? {};
+    const ok = patchOf({
+      provider: 'powercontext',
+      powercontext: { endpoint: 'http://127.0.0.1:8000', token: 'tk', optimizeQuery: true },
+    });
+    assert.deepEqual(ok.memory, {
+      provider: 'powercontext',
+      powercontext: { endpoint: 'http://127.0.0.1:8000', token: 'tk', optimizeQuery: true },
+    });
+    assert.equal('memory' in patchOf(undefined), false, '缺段当作没写');
+    assert.equal('memory' in patchOf({ provider: 'native' }), false, '缺 powercontext 当作没写');
+    assert.equal(
+      'memory' in patchOf({ provider: '', powercontext: { endpoint: 'http://x', token: '' } }),
+      false,
+      '空 provider 当作没写',
+    );
+    assert.equal(
+      'memory' in patchOf({ provider: 'native', powercontext: { endpoint: '', token: '' } }),
+      false,
+      '空地址当作没写',
+    );
+  });
+
   test('物理参数与字体：成品缺子键时用内置默认补满', () => {
     const patch = readMainConfig({ main: { pets: [], physics: { gravity: 3 }, font: { size: 20 } } });
     assert.deepEqual(patch?.physics, { ...DEFAULT_PHYSICS, gravity: 3 });
@@ -65,8 +89,11 @@ describe('readMainConfig —— 成品聚合 → 表单补丁', () => {
     const patch = readMainConfig({ main: { pets: [] } });
     assert.equal('notificationsEnabled' in (patch ?? {}), false);
     assert.equal('trayEnabled' in (patch ?? {}), false);
+    assert.equal('nameTooltipEnabled' in (patch ?? {}), false);
     const withFlag = readMainConfig({ main: { pets: [], trayEnabled: false } });
     assert.equal(withFlag?.trayEnabled, false);
+    const withTooltip = readMainConfig({ main: { pets: [], nameTooltipEnabled: false } });
+    assert.equal(withTooltip?.nameTooltipEnabled, false, 'false 是合法值，不能当作没写');
   });
 
   test('语音细分开关：布尔原样带出，缺失或非布尔不进补丁', () => {
