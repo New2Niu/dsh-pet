@@ -21,7 +21,7 @@ export type LifecycleInput = {
   Pick<HostSetup, 'playback'> &
   Pick<HostSetup, 'state'> &
   Pick<DownloadReport, 'stopDownloadSlotTimer'> &
-  Pick<DesktopHelper, 'stopHelper'> &
+  Pick<DesktopHelper, 'stopHelperAndWait'> &
   Pick<WorkStatusBridge, 'stopWorkStatusFlush'> & {
     /** 每轮花费账本的收尾（= TurnCostPersistence.dispose，别名只为读起来像一次清理）。 */
     stopTurnCostWrites: TurnCostPersistence['dispose'];
@@ -36,7 +36,7 @@ export function registerLifecycle(deps: LifecycleInput): void {
     playback,
     state,
     stopDownloadSlotTimer,
-    stopHelper,
+    stopHelperAndWait,
     stopTurnCostWrites,
     stopWorkStatusFlush,
   } = deps;
@@ -55,6 +55,7 @@ export function registerLifecycle(deps: LifecycleInput): void {
     lock.releaseAll();
     playback.cancelAll();
     state.cancelAll();
-    stopHelper('dsh-host-stop');
+    // 返回 Promise：卸载时 Cordis 会等它退完再移除插件，托盘图标才有机会被 before-quit 销毁
+    return stopHelperAndWait('dsh-host-stop');
   });
 }
