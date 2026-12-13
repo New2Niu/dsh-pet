@@ -35,6 +35,8 @@ export interface MainConfigPatch {
   /** 对话动作联动开关；缺省表示这次响应里没有可信值。 */
   chatAnimationEnabled?: boolean;
   confineToScreen?: boolean;
+  /** 笔记面板的整体缩放倍率（1 = 标准）；缺省表示这次响应里没有可信值。 */
+  notePanelScale?: number;
   trayEnabled?: boolean;
   /** 手动播报开关：手动触发的碎碎念与对话回复；缺省表示这次响应里没有可信值。 */
   voiceEnabled?: boolean;
@@ -157,6 +159,9 @@ export function readMainConfig(merged: MergedConfig): MainConfigPatch | null {
   if (limit !== undefined) patch.chatImageLimit = limit;
   // 停留时长按整秒区间判（与宿主读写同一份规则）；非法值当没写，保留表单手里的值。
   if (isValidBubbleDurationSec(main.bubbleDurationSec)) patch.bubbleDurationSec = Number(main.bubbleDurationSec);
+  // 0 不是合法倍率（会被消费者夹到下限），所以这里要求正数；异常值只影响显示，不阻断加载。
+  const scale = nonNegative(main.notePanelScale);
+  if (scale !== undefined && scale > 0) patch.notePanelScale = scale;
   // 上界在宿主侧已经把关，这里补一次跨进程读回的判定：脏值只影响显示，不让它流到播放端
   const volume = nonNegative(main.voiceVolume);
   if (volume !== undefined && volume <= 1) patch.voiceVolume = volume;

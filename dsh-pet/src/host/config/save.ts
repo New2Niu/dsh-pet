@@ -186,6 +186,10 @@ export function saveUserConfig(
   // 校验复用读取侧的 topFieldValid（整秒且落在 shared 给定的区间内），读写同一份规则。
   const bds = o.bubbleDurationSec;
   if (bds !== undefined && !topFieldValid('bubbleDurationSec', bds)) return null;
+  // notePanelScale（笔记面板缩放倍率；设置页「外观与字体」区的三档选择写的就是它）：
+  // 与 chatImageLimit 同一套语义——传了就校验后进白名单，没传则走下面的透传保留。
+  const nps = o.notePanelScale;
+  if (nps !== undefined && !topFieldValid('notePanelScale', nps)) return null;
   const cleanModel = (v: Record<string, unknown>): { provider: string; model: string } => ({
     provider: String(v.provider).trim(),
     model: String(v.model).trim(),
@@ -239,6 +243,7 @@ export function saveUserConfig(
   if (cmr !== undefined) outConfig.chatMemoryRounds = Number(cmr);
   if (cil !== undefined) outConfig.chatImageLimit = Number(cil);
   if (bds !== undefined) outConfig.bubbleDurationSec = Number(bds);
+  if (nps !== undefined) outConfig.notePanelScale = Number(nps);
   // 透传保留：请求体未携带的顶层字段，从 existing（磁盘现有用户文件）原样带回——
   // 设置页只提交 pets(+全局开关+physics+模型+对话历史条数)，手改的 whisperPrompt/memes/... 借此保住。
   // 白名单字段只在「请求体传了」时才算白名单（已由上方写入）；未传时走这里透传磁盘旧值——
@@ -273,6 +278,9 @@ export function saveUserConfig(
   if (cmr !== undefined) bodyOwned.add('chatMemoryRounds');
   if (cil !== undefined) bodyOwned.add('chatImageLimit');
   if (bds !== undefined) bodyOwned.add('bubbleDurationSec');
+  // 踩过的坑：上面写进了 outConfig，但这里忘了登记，透传循环就用磁盘旧值把它盖回去，
+  // 表现是「设置页保存后档位又弹回原来的值，怎么改都改不动」。
+  if (nps !== undefined) bodyOwned.add('notePanelScale');
   if (existing && typeof existing === 'object') {
     for (const key of Object.keys(existing)) {
       if (bodyOwned.has(key)) continue; // 白名单字段由请求体决定

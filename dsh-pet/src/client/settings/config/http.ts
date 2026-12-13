@@ -19,6 +19,8 @@ export interface ConfigMeta {
   memes?: string;
   /** 待办数据文件（一份用户级数据，不分宠物）。 */
   todos?: string;
+  /** 笔记数据文件（同样是用户级数据，与待办各存一个文件）。 */
+  notes?: string;
   /** 统一日志文件；桌面版没控制台，排障只看它。 */
   logs?: string;
   /** 插件落盘的全部位置（路径与是否已存在）。 */
@@ -73,6 +75,8 @@ export interface SaveFields {
   chatImageLimit: number;
   /** 气泡停留时长（秒）：整秒，1~3600。 */
   bubbleDurationSec: number;
+  /** 笔记面板的整体缩放倍率（1 = 标准）。 */
+  notePanelScale: number;
   font: FontConfig;
   /** 动作频率权重（main 条目）：三项合计 ≤ 100，随机动作是余量。 */
   animationWeights: Weights;
@@ -121,6 +125,7 @@ export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
     chatMemoryRounds: fields.chatMemoryRounds,
     chatImageLimit: fields.chatImageLimit,
     bubbleDurationSec: fields.bubbleDurationSec,
+    notePanelScale: fields.notePanelScale,
     font: fields.font,
     animationWeights: fields.animationWeights,
   };

@@ -277,6 +277,8 @@ export function makePetConfigSection(
     const [chatImageLimit, setChatImageLimit] = useState(20);
     // 气泡停留时长（全局默认，秒）：初值即内置默认，加载效应会用成品 main.bubbleDurationSec 覆盖。
     const [bubbleDuration, setBubbleDuration] = useState(DEFAULT_BUBBLE_DURATION_SEC);
+    // 笔记面板缩放倍率（全局默认）：1 = 标准；初值是内置默认，加载后由成品值覆盖。
+    const [notePanelScale, setNotePanelScale] = useState(1);
     // 头像预览的破缓存版本号：上传成功后换一个，预览才会重新取图（同一 URL 会被浏览器记住）。
     const [avatarVersion, setAvatarVersion] = useState(Date.now());
     // 头像上传中：按钮禁用并换文案，与「保存」的 busy 分开——上传不写配置。
@@ -319,6 +321,7 @@ export function makePetConfigSection(
         if (patch.chatMemoryRounds !== undefined) setChatMemory(patch.chatMemoryRounds);
         if (patch.chatImageLimit !== undefined) setChatImageLimit(patch.chatImageLimit);
         if (patch.bubbleDurationSec !== undefined) setBubbleDuration(patch.bubbleDurationSec);
+        if (patch.notePanelScale !== undefined) setNotePanelScale(patch.notePanelScale);
       },
       [replace],
     );
@@ -456,6 +459,7 @@ export function makePetConfigSection(
         chatMemoryRounds: chatMemory,
         chatImageLimit,
         bubbleDurationSec: bubbleDuration,
+        notePanelScale,
         font,
         animationWeights: weights,
       }),
@@ -698,7 +702,15 @@ export function makePetConfigSection(
           defaults: defaultsVoice,
           onReset: resetVoice,
         }),
-        h(FontCard, { busy, font, onChange: patchFont, defaults: defaults?.font ?? null, onReset: resetFont }),
+        h(FontCard, {
+          busy,
+          font,
+          onChange: patchFont,
+          defaults: defaults?.font ?? null,
+          onReset: resetFont,
+          notePanelScale,
+          onNotePanelScaleChange: setNotePanelScale,
+        }),
         h(ModelCard, {
           busy,
           catalog,
