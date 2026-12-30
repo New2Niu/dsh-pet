@@ -1,8 +1,7 @@
 /**
- * 全局开关卡：通知、前台聚焦也提醒、点击音效、悬浮显示名字、自动化任务静默、锁定在当前屏幕与系统托盘，
- * 外加气泡停留时长（数字）。
+ * 全局开关卡：按通知、交互、桌面窗口三组展示全局开关，外加气泡停留时长（数字框），整卡只有一个恢复默认。
  * 切换与改数字都只改本地状态，随「保存」整包写入——即时写盘会重启桌面 Helper、重建全部桌面宠物窗口。
- * 标题行右侧的「恢复默认」是唯一例外：确认后立即保存，把本卡七个开关一起改回内置默认（数字框不参与）。
+ * 标题行右侧的「恢复默认」是唯一例外：确认后立即保存，把本卡全部开关一起改回内置默认（数字框不参与）。
  * 通知开关额外需要用户手势，开与关都要走外壳的同一个入口，因此卡里只回传键名与目标值。
  * @module dsh-pet/src/client/settings/global-card
  */
@@ -19,6 +18,8 @@ export type GlobalFlagKey =
   | 'nameTooltipEnabled'
   | 'automationSilent'
   | 'confineToScreen'
+  | 'alwaysOnTop'
+  | 'showInTaskbar'
   | 'trayEnabled';
 
 /** 全局开关的当前值。 */
@@ -42,15 +43,35 @@ export interface GlobalCardProps {
   onReset: (next: GlobalFlags) => void;
 }
 
-/** 开关的展示顺序与文案键。 */
-const TOGGLES: Array<{ key: GlobalFlagKey; label: string }> = [
-  { key: 'notificationsEnabled', label: 'notifyToggle' },
-  { key: 'notifyWhenFocused', label: 'notifyWhenFocusedToggle' },
-  { key: 'clickSoundEnabled', label: 'clickSoundToggle' },
-  { key: 'nameTooltipEnabled', label: 'nameTooltipToggle' },
-  { key: 'automationSilent', label: 'automationSilentToggle' },
-  { key: 'confineToScreen', label: 'confineToggle' },
-  { key: 'trayEnabled', label: 'trayToggle' },
+/** 全局开关的分组、组内展示顺序与文案键。 */
+const GROUPS: ReadonlyArray<{
+  title: string;
+  toggles: ReadonlyArray<{ key: GlobalFlagKey; label: string }>;
+}> = [
+  {
+    title: 'globalGroupNotify',
+    toggles: [
+      { key: 'notificationsEnabled', label: 'notifyToggle' },
+      { key: 'notifyWhenFocused', label: 'notifyWhenFocusedToggle' },
+      { key: 'automationSilent', label: 'automationSilentToggle' },
+    ],
+  },
+  {
+    title: 'globalGroupInteraction',
+    toggles: [
+      { key: 'clickSoundEnabled', label: 'clickSoundToggle' },
+      { key: 'nameTooltipEnabled', label: 'nameTooltipToggle' },
+    ],
+  },
+  {
+    title: 'globalGroupDesktop',
+    toggles: [
+      { key: 'confineToScreen', label: 'confineToggle' },
+      { key: 'alwaysOnTop', label: 'alwaysOnTopToggle' },
+      { key: 'showInTaskbar', label: 'showInTaskbarToggle' },
+      { key: 'trayEnabled', label: 'trayToggle' },
+    ],
+  },
 ];
 
 /**
@@ -76,6 +97,35 @@ export function makeGlobalCard(rt: SettingsRuntime): FunctionComponent<GlobalCar
       }),
     );
 
+    const renderGroup = (group: (typeof GROUPS)[number]) => {
+      const title = t(group.title);
+      return h('div', {
+        key: group.title,
+        className: 'dsh-pet-cfg__globalGroup',
+        role: 'group',
+        'aria-label': title,
+        children: [
+          h('div', {
+            key: 'title',
+            className: 'dsh-pet-cfg__globalGroupTitle',
+            children: title,
+          }),
+          h('div', {
+            key: 'items',
+            className: 'dsh-pet-cfg__globalItems',
+            children: group.toggles.map((toggle) =>
+              h('div', {
+                key: toggle.key,
+                className: 'dsh-pet-cfg__globalItem',
+                children: toggleCell(toggle.label, props.values[toggle.key], props.busy, (value) =>
+                  props.onChange(toggle.key, value),
+                ),
+              }),
+            ),
+          }),
+        ],
+      });
+    };
     return h('div', {
       className: 'dsh-pet-cfg__card',
       children: [
@@ -90,12 +140,8 @@ export function makeGlobalCard(rt: SettingsRuntime): FunctionComponent<GlobalCar
           ),
         ),
         h('div', {
-          className: 'dsh-pet-cfg__grid3',
-          children: TOGGLES.map((toggle) =>
-            toggleCell(toggle.label, props.values[toggle.key], props.busy, (value) =>
-              props.onChange(toggle.key, value),
-            ),
-          ),
+          className: 'dsh-pet-cfg__globalGroups',
+          children: GROUPS.map(renderGroup),
         }),
         // 停留下方单独一行：它是个数值而不是开关，混进上面那排勾选框会让人以为能打勾。
         h('div', {

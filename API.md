@@ -66,7 +66,7 @@ dsh-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前缀路由
 | `GET /dsh-pet-7340/playback/{id}`         | **播放回执**：查那次点播的真实状态；带 `?wait=&timeout=` 可挂起等待                                                                                                            |
 | `POST /dsh-pet-7340/playback/{id}/report` | 渲染端上报播放状态（**内部通道**，第三方不用调）                                                                                                                               |
 | `POST /dsh-pet-7340/pose/report?pet=`     | 桌面渲染端上报实况（**内部通道**，第三方不用调）                                                                                                                               |
-| `POST /dsh-pet-7340/position?pet=`        | **位置控制**（需锁）：挪到归一化坐标，`mode` = 直接/弹簧/直线；不碰动画。额外回**夹取后**的 `x`/`y`                                                                            |
+| `POST /dsh-pet-7340/position?pet=`        | **位置控制**（需锁）：挪到归一化坐标，`mode` = 直接/弹簧/直线；可选 `anim` 播移动动画（不传则不改动画）；额外回**夹取后**的 `x`/`y`                                                                            |
 | `POST /dsh-pet-7340/throw?pet=`           | **原生抛掷**（需锁）：给桌宠一个初速度让它飞出去（`angle` 度、`power` 倍率）                                                                                                   |
 | `POST /dsh-pet-7340/sleep?pet=`           | **让它睡下**：从 `animations.sleep` 里挑一整套（开始/循环/起来）写进 `pets.<id>.sleep`；睡着期间自动来源与手动触发一律拒绝（持锁时让路）；没配睡觉动画回 `no-sleep-animations` |
 | `POST /dsh-pet-7340/wake?pet=`            | **叫醒**：播「起来」后回随机链；本来没睡也回 ok（幂等）                                                                                                                        |
@@ -107,6 +107,7 @@ dsh-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前缀路由
 | `GET /dsh-pet-7340/logo?root=` | 宠物头像（缺省回插件 logo） |
 | `GET /dsh-pet-7340/character?root=` | **角色参考图**：按素材根回一张官方设定图 |
 | `POST /dsh-pet-7340/pet-avatar?root=` | **上传头像**（内置 `main` 被拒） |
+| `POST /dsh-pet-7340/anim-download` | **补齐缺失动画**：已齐全不下载，只补缺失且不覆盖已有同名文件 |
 
 ## 八、工作状态（外部写入）
 

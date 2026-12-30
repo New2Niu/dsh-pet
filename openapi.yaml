@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: dsh-pet HTTP API
-  version: 0.4.14
+  version: 0.4.15
   summary: DSH 桌宠插件的宿主 HTTP 接口
   description: |
     dsh-pet 的宿主（host）半侧通过 DSH 的 `webServer` 服务注册**一条前缀路由** `/dsh-pet-7340`，
@@ -975,8 +975,18 @@ paths:
         **允许半个身体出屏**：传 `0.01` 就真的挪到那儿，不会按「身体贴边」再夹一次。
         用户手动拖拽则仍是身体贴边——两条路径互不影响。
 
-        **不碰动画**：这是纯位置接口——不换 `anim`、不播走路动画。若宠物正在走路，本次调用会
-        打断走路，收尾走既有逻辑。
+        **可选移动动画 `anim`**：不传 `anim` 时保持纯位置语义——不换 `anim`、不播走路动画；若宠物
+        正在走路，本次调用会打断走路，收尾走既有逻辑。
+
+        传 `anim` 时必须是当前宠物 `animations.moves.actions` 里的动作名，或 `random`；且只能配
+        `mode: line`。`instant` / `spring` 带 `anim` 返回 `bad-request`，未知或非移动动作名也返回
+        `bad-request`。宿主把 `random` 按当前宠物的移动动作池等概率抽成一个**具体动作名**再写入
+        指令，成功响应回实际选中的 `anim`，两端播放同一段。
+
+        带 `anim` 时请求的 `duration` 不再参与计时（可省略）：总时长取该动画视频的实际时长，开头
+        `leadSec` 秒原地不动，在视频时长减去 `tailSec` 时到达目标并在终点保持到结束。`leadSec` 与
+        `tailSec` 取 `animations.moves.default` 与该动作 `params` 的合并结果；位移按请求的 `x/y`
+        在活动窗口内直线补间。
 
         **撞上用户拖拽时静默丢弃**：渲染端发现手指正按在宠物身上（含点击与拖拽）就丢掉这一拍。
         此时本端点**依然回 `ok: true`**——动作端点只表示"受理了"，不表示"生效了"（与 `POST /anim`
@@ -988,10 +998,11 @@ paths:
         | --- | --- |
         | `instant` | 一帧到位 |
         | `spring` | 拖拽跟手那套过阻尼弹簧（`springStep`）平滑追过去——**没有行程时间**，靠"足够近且足够慢"自己收尾 |
-        | `line` | 在 `duration` 毫秒里**直线**走完（像素空间插值），到点精确落位 |
+        | `line` | 在 `duration` 毫秒里**直线**走完（像素空间插值），到点精确落位；带 `anim` 时改按视频时长和首尾延时 |
 
-        `duration` **只在 `line` 模式下必填**（非负有限数，`0` = 立即到位）；`instant` / `spring`
-        给了也**不看**——调用方常把 body 模板整个复用，为此报错只会逼他们删字段。
+        `duration` **只在 line 且不带 `anim` 时必填**（非负有限数，`0` = 立即到位）；带 `anim`
+        时不需要也不参与计时，`instant` / `spring` 给了也不看——调用方常把 body 模板整个复用，
+        为此报错只会逼他们删字段。
       parameters:
         - $ref: "#/components/parameters/PetIdQuery"
         - $ref: "#/components/parameters/LockQuery"
@@ -1025,10 +1036,17 @@ paths:
                 duration:
                   type: number
                   description: |
-                    `line` 模式的行程时间（毫秒）：**该模式下必填**，非负有限数，`0` = 立即到位；
+                    `line` 且不带 `anim` 时的行程时间（毫秒）：**此时必填**，非负有限数，`0` = 立即到位；
                     负数 / `NaN` / `Infinity` / 非数字 → `bad-request`。**不设上限**。
-                    `instant` / `spring` 模式下这个字段被忽略。
+                    带 `anim` 时不需要也不参与计时；`instant` / `spring` 模式下始终忽略。
                   example: 1200
+                anim:
+                  type: string
+                  description: |
+                    可选的移动动画名，必须是当前宠物 `animations.moves.actions` 中的名称，或 `random`。
+                    只能与 `mode: line` 一起用；`random` 会由宿主解析为具体动作名再下发。
+                    带此字段时 `duration` 可省略，位移窗口由视频时长与该动作的 `leadSec` / `tailSec` 决定。
+                  example: 螃蟹走路
               examples:
                 instant:
                   summary: 立即跳到左下角
@@ -1049,12 +1067,20 @@ paths:
                     y: 0.35
                     mode: line
                     duration: 1200
+                animated-line:
+                  summary: 播放移动动画，按该动作的首尾延时有节奏地走到目标
+                  value:
+                    x: 0.5
+                    y: 0.35
+                    mode: line
+                    anim: 螃蟹走路
       responses:
         "200":
           description: |
             恒为 200（除 405/400）：失败通过 `ok: false` 表达，这样调用方只需解析一层即可。
-            成功时额外回 `x`/`y`——**宿主夹取后的值**。
-            `reason` 另有：`bad-request`（坐标/模式非法 / `surface` 缺省或非法）、
+            成功时额外回 `x`/`y`——**宿主夹取后的值**；请求带 `anim` 时还回实际选中的 `anim`
+            （`random` 已解析为具体名字）。
+            `reason` 另有：`bad-request`（坐标/模式/动画名非法、动画配了非 line 模式 / `surface` 缺省或非法）、
             `pet-not-displayed`（带 `display`）。
           content:
             application/json:
@@ -1071,6 +1097,9 @@ paths:
                           y:
                             type: number
                             description: 实际生效的纵向坐标（夹取后）
+                          anim:
+                            type: string
+                            description: 实际选中的移动动画名（仅请求带 `anim` 时出现；`random` 已解析）
                   - $ref: "#/components/schemas/FailureResponse"
         "400":
           description: '请求体不是合法 JSON（`{ "error": "invalid JSON body" }`）'
@@ -2072,7 +2101,7 @@ paths:
         - **只白名单字段会被保留**：`pets[]` 的 `id`/`name`/`size`/`sizePercent`/`balanceEnabled`/
           `whisperEnabled`/`workStatusEnabled`/`fixedEnabled`/`display`/`position`，以及顶层
           `notificationsEnabled`/`notifyWhenFocused`/`clickSoundEnabled`/`nameTooltipEnabled`/`whisperImageEnabled`/`chatImageEnabled`/
-          `chatAnimationEnabled`/`confineToScreen`/`trayEnabled`/`voiceEnabled`/`voiceName`/`voiceWhisperEnabled`/
+          `chatAnimationEnabled`/`confineToScreen`/`trayEnabled`/`showInTaskbar`/`voiceEnabled`/`voiceName`/`voiceWhisperEnabled`/
           `voiceTodoEnabled`/`voiceNotifyEnabled`/`physics`/`font`/`whisperModel`/`chatModel`/`chatMemoryRounds`/
           `chatImageLimit`。
           其余字段会沿用磁盘上用户文件里的原值（透传保留），所以设置页保存
@@ -3106,6 +3135,58 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
 
+  /dsh-pet-7340/anim-download:
+    post:
+      tags: [Assets]
+      operationId: downloadAnimations
+      summary: 补齐缺失的动画素材
+      description: |
+        检查包内默认配置引用的全部动画（当前 115 个）是否可用：每个名字先看用户目录
+        `main-animation/webm/<名字>.webm`，再看包内 `assets/webm/<名字>.webm`；
+        两者有其一即算已存在。全部存在时直接返回 `status: already-complete`，不访问网络。
+        **完整版安装包也走这条检查**：包内文件算已存在，不会因为用户目录为空而重复下载。
+
+        有缺失时才从 npm 官方 registry 下载同包名、同完整版本的整包 tarball；当前安装版本
+        去掉 `-no-anim` / `-no-anim.N` 后缀得到完整版本（完整版安装则用自身版本）。
+        整包先落在系统临时目录的 `dsh-pet-anim-*` 下，只解包内 `package/assets/webm/` 中
+        缺失的文件，写入遇到同名目标就跳过（不覆盖用户已有动画）；临时目录每次结束都删除。
+
+        本端点不带参数和请求体，不写 `/state`，成功回执直接返回 `status` 与 `written`。
+        同一时刻只跑一个下载任务，并发请求共享同一次结果；请求等待检查、下载、写入全部完成后
+        才返回，且不因单个客户端断开取消已开始的任务。
+      responses:
+        "200":
+          description: |
+            **成功** → `{ ok: true, status, written }`；
+            **业务失败** → `{ ok: false, reason, message }`（业务结论不用 4xx 表达）。
+
+            `reason` 取值：`download-failed`（npm 获取动画包失败/超时）、
+            `install-failed`（解压或写入失败，或补完后仍有动画缺失）、
+            `generate-error`（读取内置默认配置或本包版本失败）。
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/AnimationDownloadResult"
+                  - $ref: "#/components/schemas/FailureResponse"
+              examples:
+                alreadyComplete:
+                  summary: 已齐全，不下载
+                  value: { ok: true, status: already-complete, written: 0 }
+                downloaded:
+                  summary: 补齐缺失文件
+                  value: { ok: true, status: downloaded, written: 12 }
+                failed:
+                  summary: 下载失败（仍为 200）
+                  value:
+                    {
+                      ok: false,
+                      reason: download-failed,
+                      message: 动画包下载失败,
+                    }
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
   "/dsh-pet-7340/sound/{file}":
     get:
       tags: [Assets]
@@ -3835,6 +3916,25 @@ components:
           const: true
       description: 动作已完成。数据请从 `GET /state` 读取。
 
+    AnimationDownloadResult:
+      type: object
+      required: [ok, status, written]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        status:
+          type: string
+          enum: [already-complete, downloaded]
+          description: |
+            `already-complete` = 检查时用户目录或包内目录已齐全，本次不联网也不写入；
+            `downloaded` = 本次从 npm 下载并补齐了缺失文件。
+        written:
+          type: integer
+          minimum: 0
+          description: 本次新写入用户动画目录的文件数；已存在的同名文件跳过、不计入。
+      description: 缺失动画下载的成功回执；结果不写 `/state`。
+
     FocusSessionResponse:
       type: object
       required: [ok, sessionId, ts]
@@ -3966,13 +4066,18 @@ components:
             `unknown-owner`（这个 owner 没注册过）。宿主能力缺失是 `unsupported`。
             用户层配置损坏是 `user-config-unparsable`（带 `needConfirm`、`userFile`）。
 
+            缺失动画下载另有：`download-failed`（npm 获取动画包失败/超时）、
+            `install-failed`（解压或写入失败，或补完后仍有动画缺失）。
+
             协议失败的原因（`invalid-json` / `method-not-allowed` / `payload-too-large` /
             `internal-error`）同样出现在这个实体里，只是状态码不是 200。
           enum:
             [
               bad-request,
+              download-failed,
               provider-missing,
               generate-error,
+              install-failed,
               pet-required,
               unknown-pet,
               unknown-image,
@@ -4685,8 +4790,14 @@ components:
         duration:
           type: number
           description: |
-            **只有 `mode: line` 才有这个键**（其余模式不带）：行程时间（毫秒），非负有限数，
-            `0` = 立即到位。
+            **只有不带 `anim` 的 `mode: line` 才有这个键**（其余模式与带 `anim` 的指令不带）：
+            行程时间（毫秒），非负有限数，`0` = 立即到位。
+        anim:
+          type: string
+          description: |
+            具体的移动动画名（只有带 `anim` 的 `mode: line` 指令才有；`random` 已由宿主解析）。
+            有了它时位移按视频实际时长与 `animations.moves` 的 `leadSec` / `tailSec` 驱动，
+            不再使用 `duration`。
 
     ThrowLeaf:
       type: object
@@ -5095,6 +5206,12 @@ components:
             由模型在语境贴合时挑一个当场表演；关掉则纯文字。设置页「全局开关」卡里的「对话动作联动」写的就是它。
         confineToScreen:
           type: boolean
+        showInTaskbar:
+          type: boolean
+          description: |
+            在任务栏显示桌宠窗口（默认 `false` = 隐藏任务栏按钮）。
+            用于解决 Windows 10 上直播/录屏软件通过 WGC 捕获不到桌宠窗口的问题；
+            没有这类捕获需求时无需开启。只认 main 条目，保存后重建桌面窗口生效。
         voiceEnabled:
           type: boolean
           description: |
@@ -5291,7 +5408,18 @@ components:
 
     Note:
       type: object
-      required: [id, title, body, category, isPinned, isArchived, todoId, createdAt, updatedAt]
+      required:
+        [
+          id,
+          title,
+          body,
+          category,
+          isPinned,
+          isArchived,
+          todoId,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id:
           type: string
