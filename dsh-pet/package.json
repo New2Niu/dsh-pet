@@ -141,9 +141,9 @@
     },
     "compatibility": {
       "dshReleases": {
-        "0.2.2-rc.1": "compatible",
         "0.2.2-rc.5": "compatible",
-        "0.4.0-rc.1": "compatible"
+        "0.4.0-rc.1": "compatible",
+        "0.4.0-rc.2": "compatible"
       }
     },
     "client": {
@@ -155,27 +155,27 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-agent-default-model": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-client-connection": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-commands": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-credentials": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-llm": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-agent-default-model": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-client-connection": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-commands": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-credentials": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.3.0",
-    "@deepseek-ai/dsh-agent-default-model": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-client-connection": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-commands": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-credentials": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-llm": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-agent-default-model": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-client-connection": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-commands": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-credentials": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.2.0",
     "@types/react": "^18.2.0",
